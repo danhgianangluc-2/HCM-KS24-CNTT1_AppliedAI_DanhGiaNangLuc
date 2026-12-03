@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.time.Duration;
+import java.util.Comparator;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -17,6 +19,12 @@ import vn.rikkei.helpdesk.common.ResourceNotFoundException;
 @Service
 @Transactional
 public class TicketService {
+    private static final Map<String, Integer> SLA_HOURS = Map.of(
+        "URGENT", 4,
+        "HIGH", 24,
+        "MEDIUM", 72,
+        "LOW", 168
+    );
 
     /** Các bước chuyển trạng thái được phép. */
     // static final Map<String, List<String>> CHUYEN = Map.of(
@@ -129,5 +137,32 @@ public class TicketService {
         }
 
         return TicketResponse.from(t);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SlaBreachResponse> getSlaBreaches() {
+        LocalDateTime now = LocalDateTime.now();
+
+        return ticketRepository
+                .findByStatusIn(List.of("OPEN", "IN_PROGRESS"))
+                .stream()
+                .map(t -> new SlaBreachResponse(
+                        t.getId(),
+                        t.getSubject(),
+                        t.getPriority(),
+                        t.getStatus(),
+                        t.getCreatedAt(),
+                        Duration.between(t.getCreatedAt(), now).toHours(),
+                        SLA_HOURS.get(t.getPriority())
+                ))
+                .filter(t -> t.hoursOpen() > t.slaHours())
+                .sorted(
+                        Comparator.comparingLong(
+                                (SlaBreachResponse t) ->
+                                        t.hoursOpen() - t.slaHours()
+                        ).reversed()
+                        .thenComparing(SlaBreachResponse::id)
+                )
+                .toList();
     }
 }

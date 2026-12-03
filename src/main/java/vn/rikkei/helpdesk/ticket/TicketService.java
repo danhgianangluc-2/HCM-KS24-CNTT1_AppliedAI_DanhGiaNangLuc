@@ -3,6 +3,7 @@ package vn.rikkei.helpdesk.ticket;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -107,5 +108,26 @@ public class TicketService {
     Ticket tim(Long id) {
         return ticketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu hỗ trợ id=" + id));
+    }
+
+    public TicketResponse assign(Long id, AssignTicketRequest req) {
+        Ticket t = tim(id);
+
+        if (!"OPEN".equals(t.getStatus())
+                && !"IN_PROGRESS".equals(t.getStatus())) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "INVALID_STATE",
+                    "Không thể phân công yêu cầu đã xử lý hoặc đóng"
+            );
+        }
+
+        t.setAssignee(req.assignee().trim().toLowerCase(Locale.ROOT));
+
+        if ("OPEN".equals(t.getStatus())) {
+            t.setStatus("IN_PROGRESS");
+        }
+
+        return TicketResponse.from(t);
     }
 }

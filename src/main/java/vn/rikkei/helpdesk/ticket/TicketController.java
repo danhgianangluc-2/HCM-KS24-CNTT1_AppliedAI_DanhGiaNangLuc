@@ -59,4 +59,9 @@ public class TicketController {
     public List<SlaBreachResponse> getSlaBreaches() {
         return ticketService.getSlaBreaches();
     }
+
+    @GetMapping("/stats")
+    public TicketStatsResponse getStats() {
+        return ticketService.getStats();
+    }
 }

@@ -18,11 +18,16 @@ import vn.rikkei.helpdesk.common.ResourceNotFoundException;
 public class TicketService {
 
     /** Các bước chuyển trạng thái được phép. */
+    // static final Map<String, List<String>> CHUYEN = Map.of(
+    //         "OPEN", List.of("IN_PROGRESS", "CLOSED"),
+    //         "IN_PROGRESS", List.of("RESOLVED"),
+    //         "RESOLVED", List.of("CLOSED", "IN_PROGRESS"),
+    //         "CLOSED", List.of());
     static final Map<String, List<String>> CHUYEN = Map.of(
-            "OPEN", List.of("IN_PROGRESS", "CLOSED"),
-            "IN_PROGRESS", List.of("RESOLVED"),
-            "RESOLVED", List.of("CLOSED", "IN_PROGRESS"),
-            "CLOSED", List.of());
+        "OPEN", List.of("IN_PROGRESS"),
+        "IN_PROGRESS", List.of("RESOLVED"),
+        "RESOLVED", List.of("CLOSED", "IN_PROGRESS"),
+        "CLOSED", List.of());
 
     private final TicketRepository ticketRepository;
 
